@@ -121,6 +121,12 @@ function error_bd(Throwable $ex): never {
     $msg = $ex->getMessage(); $pista = 'Revisa los datos de MySQL en config.php.';
     if (str_contains($msg, '1045')) $pista = 'Usuario o contraseña de MySQL incorrectos en config.php. En XAMPP es usuario «root» sin contraseña.';
     if (str_contains($msg, '2002')) $pista = 'MySQL no está arrancado. Enciéndelo en el panel de XAMPP.';
+    if (function_exists('es_serverless') && es_serverless()) {
+        // En Vercel: sin detalles técnicos en la página (quedan en el log)
+        error_log('BD: ' . $msg);
+        $pista = 'Revisa las variables DOJ_DB_HOST, DOJ_DB_PORT, DOJ_DB_USER, DOJ_DB_PASS y DOJ_DB_SSL del proyecto.';
+        $msg = 'Detalle en los logs del despliegue.';
+    }
     http_response_code(500);
     echo '<!doctype html><meta charset="utf-8"><title>Error de base de datos</title><body style="font-family:system-ui;max-width:640px;margin:60px auto;padding:0 16px">'
        . '<h1>No se puede conectar con la base de datos</h1><p><b>' . htmlspecialchars($pista) . '</b></p><p style="color:#666;font-size:14px">' . htmlspecialchars($msg) . '</p>';
