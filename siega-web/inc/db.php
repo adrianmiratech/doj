@@ -14,14 +14,14 @@ function db(): PDO {
     } else {
         $m = cfg('mysql');
         try {
-            $pdo = new PDO("mysql:host={$m['host']};dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
+            $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
         } catch (PDOException $ex) {
             if ((int)($ex->errorInfo[1] ?? 0) !== 1049 && !str_contains($ex->getMessage(), '1049')) error_bd($ex);
             // La base de datos no existe todavía: se crea sola.
             try {
-                $raiz = new PDO("mysql:host={$m['host']};charset={$m['charset']}", $m['user'], $m['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                $raiz = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";charset={$m['charset']}", $m['user'], $m['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
                 $raiz->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '', $m['name']) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-                $pdo = new PDO("mysql:host={$m['host']};dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
+                $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
             } catch (PDOException $ex2) { error_bd($ex2); }
         }
     }
