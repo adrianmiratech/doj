@@ -21,6 +21,7 @@
  *   oposicion     {id}                                 datos de una oposición
  *   contratado    {oposicion_id, ok, error?}           resultado de una contratación pedida desde la web
  */
+const DOJ_SIN_SESION = true;   // el bot no usa cookies: sin sesión (en Vercel cada petición crearía una fila)
 require_once __DIR__ . '/../inc/bootstrap.php';
 
 $token = bot_token();

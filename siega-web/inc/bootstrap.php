@@ -24,7 +24,11 @@ final class SesionesBD implements SessionHandlerInterface {
     public function open(string $path, string $name): bool { return true; }
     public function close(): bool { return true; }
     public function read(string $id): string|false { return (string)(valor('SELECT datos FROM sesiones WHERE id = ?', [$id]) ?: ''); }
-    public function write(string $id, string $data): bool { q('REPLACE INTO sesiones (id, datos, actualizado) VALUES (?,?,?)', [$id, $data, time()]); return true; }
+    public function write(string $id, string $data): bool {
+        // Sesión vacía (visitantes, bots, buscadores): no se guarda nada
+        if ($data === '') { q('DELETE FROM sesiones WHERE id = ?', [$id]); return true; }
+        q('REPLACE INTO sesiones (id, datos, actualizado) VALUES (?,?,?)', [$id, $data, time()]); return true;
+    }
     public function destroy(string $id): bool { q('DELETE FROM sesiones WHERE id = ?', [$id]); return true; }
     public function gc(int $max): int|false { return q('DELETE FROM sesiones WHERE actualizado < ?', [time() - $max])->rowCount(); }
 }
@@ -44,7 +48,7 @@ require __DIR__ . '/examenes.php';
 require __DIR__ . '/layout.php';
 
 // La sesión se abre al final: en Vercel se guarda en la base de datos y la primera conexión puede instalarla, así que todo lo demás (rangos, etc.) ya tiene que estar cargado.
-if (session_status() !== PHP_SESSION_ACTIVE) {
+if (!defined('DOJ_SIN_SESION') && session_status() !== PHP_SESSION_ACTIVE) {
     session_name('doj_sesion');
     session_set_cookie_params([
         'lifetime' => 60 * 60 * 24 * 30,
