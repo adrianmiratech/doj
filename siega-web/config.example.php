@@ -41,7 +41,7 @@ return [
     'admin_pin'     => $e('DOJ_ADMIN_PIN', '0000'),
     // Clave privada que usa el bot de Discord (/contratar) para crear accesos al panel.
     // Debe coincidir con DOJ_WEB_TOKEN en Desktopdoj-discordotweb.env
-    'bot_token'     => $e('DOJ_BOT_TOKEN', ''),
+    'bot_token'     => $e('DOJ_WEB_TOKEN', $e('DOJ_BOT_TOKEN', '')),   // misma clave que DOJ_WEB_TOKEN del bot (vale cualquiera de los dos nombres)
 
     // ---- Asistente del manual (opcional) ------------------
     // Con clave de Anthropic responde con IA usando el manual como fuente.

@@ -19,7 +19,7 @@ Variables de entorno (ponlas como **secretos**):
 | Variable | Qué es |
 | --- | --- |
 | `DOJ_DB_HOST`, `DOJ_DB_PORT`, `DOJ_DB_NAME`, `DOJ_DB_USER`, `DOJ_DB_PASS` | Base de datos MySQL/MariaDB (p. ej. un addon MySQL de Northflank) |
-| `DOJ_BOT_TOKEN` | Clave compartida con el bot (es su `DOJ_WEB_TOKEN`) |
+| `DOJ_WEB_TOKEN` (o `DOJ_BOT_TOKEN`) | Clave compartida con el bot: la misma que su `DOJ_WEB_TOKEN` |
 | `DOJ_CODIGO_MANDO` | Código para activar el acceso de mando |
 | `DOJ_ADMIN`, `DOJ_ADMIN_PIN` | Cuenta admin que se crea si la base de datos está vacía |
 | `ANTHROPIC_API_KEY` | Opcional: asistente del manual con IA |
@@ -40,7 +40,7 @@ La web funciona en Vercel con el runtime PHP de la comunidad (`vercel-php`, PHP 
 | --- | --- |
 | `DOJ_DB_HOST`, `DOJ_DB_PORT`, `DOJ_DB_NAME`, `DOJ_DB_USER`, `DOJ_DB_PASS` | Los datos de la base de datos |
 | `DOJ_DB_SSL` | `1` (TiDB Cloud y Aiven exigen conexión cifrada) |
-| `DOJ_BOT_TOKEN` | Clave compartida con el bot; mínimo 32 caracteres, la misma que su `DOJ_WEB_TOKEN` |
+| `DOJ_WEB_TOKEN` (o `DOJ_BOT_TOKEN`) | Clave compartida con el bot; mínimo 32 caracteres, la misma que su `DOJ_WEB_TOKEN` |
 | `DOJ_CODIGO_MANDO` | Código para activar el acceso de mando |
 | `DOJ_ADMIN`, `DOJ_ADMIN_PIN` | Cuenta admin inicial (solo si la base de datos está vacía) |
 
