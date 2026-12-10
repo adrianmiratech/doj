@@ -64,6 +64,9 @@ function ajuste(string $clave, $def = null) {
 function guardar_ajuste(string $clave, string $valor): void { q('REPLACE INTO ajustes (clave, valor) VALUES (?, ?)', [$clave, $valor]); }
 
 /** Rangos vigentes, de menor a mayor. El primero es el de las cuentas nuevas que se registran solas. */
+/** Nombre del portal (Panel de mando › Ajustes). Por defecto «Gestión»: se muestra como «Gestión DOJ». */
+function nombre_portal(): string { return trim((string)ajuste('nombre_portal', '')) ?: 'Gestión'; }
+
 function rangos(): array {
     static $r = null;
     if ($r === null) { $j = json_decode((string)ajuste('rangos', ''), true); $r = is_array($j) && $j ? array_values($j) : $GLOBALS['RANGOS']; }

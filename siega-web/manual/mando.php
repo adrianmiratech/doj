@@ -265,10 +265,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 guardar_ajuste('calc_modificadores', json_encode($lista, JSON_UNESCAPED_UNICODE));
                 $detalle = implode(', ', array_map(fn($x) => "{$x['nombre']} {$x['pct']}%", $lista)) ?: 'sin modificadores';
                 flash('Modificadores de la calculadora guardados.'); break;
+            case 'permisos_juzgado':
+                $marcados = (array)($_POST['perm'] ?? []);
+                $partes = [];
+                foreach (FUNCIONES_JUZGADO as $fn => [$nombre]) {
+                    $lista = array_values(array_intersect(rangos(), array_map('strval', (array)($marcados[$fn] ?? []))));
+                    guardar_ajuste("permiso_$fn", json_encode($lista, JSON_UNESCAPED_UNICODE));
+                    $partes[] = "$nombre: " . (implode(', ', $lista) ?: 'solo mandos');
+                }
+                $detalle = implode(' · ', $partes);
+                flash('Permisos del juzgado guardados.'); break;
             case 'ajustes_web':
                 $url = rtrim($P('url_publica'), '/');
                 if ($url !== '' && !preg_match('#^https?://[^\s]+$#', $url)) throw new RuntimeException('La URL pública tiene que empezar por http:// o https://');
                 guardar_ajuste('url_publica', $url);
+                guardar_ajuste('nombre_portal', mb_substr($P('nombre_portal'), 0, 30));
                 guardar_ajuste('discord_client_id', preg_replace('/\D/', '', $P('discord_client_id')));
                 if ($P('discord_client_secret') !== '') guardar_ajuste('discord_client_secret', $P('discord_client_secret'));
                 if (isset($_POST['quitar_secret'])) guardar_ajuste('discord_client_secret', '');
@@ -409,7 +420,7 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
   <div>
     <span class="kicker">Dirección · <?= e(cfg('siglas')) ?></span>
     <h1 class="h-lg titulo-pag">Panel de mando</h1>
-    <p class="intro" style="margin-bottom:0"><?= $admin ? 'Personal, atención al ciudadano, contenido del manual y sistema, todo desde aquí.' : 'Aprueba cuentas, gestiona candidaturas, tickets y sanciones de tu equipo.' ?></p>
+    <p class="intro" style="margin-bottom:0"><?= $admin ? 'Personal, atención al ciudadano, normativa y sistema, todo desde aquí.' : 'Aprueba cuentas, gestiona candidaturas, tickets y sanciones de tu equipo.' ?></p>
   </div>
   <span class="bot-estado <?= $botOn ? 'on' : 'off' ?>" title="<?= $visto ? 'Última conexión: ' . e(date('d/m H:i:s', strtotime($visto))) : 'Nunca conectado' ?>"><?= icono('discord') ?> Bot <?= $botOn ? 'conectado' : 'desconectado' ?></span>
 </div>
@@ -524,7 +535,7 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
   };
   $preguntaVacia = ['id' => 0, 'tipo' => 'test', 'enunciado' => '', 'contexto' => '', 'opciones' => '[]', 'correcta' => 0, 'criterios' => '', 'puntos' => 1, 'orden' => ''];
 ?>
-  <p class="muted" style="font-size:14px">Mientras un miembro hace un examen no puede abrir el manual. Cada cambio de pantalla es un aviso y al <?= EXAMEN_MAX_AVISOS ?>º queda expulsado. Máximo <?= EXAMEN_MAX_MINUTOS ?> minutos.
+  <p class="muted" style="font-size:14px">Mientras un miembro hace un examen no puede abrir el resto del portal. Cada cambio de pantalla es un aviso y al <?= EXAMEN_MAX_AVISOS ?>º queda expulsado. Máximo <?= EXAMEN_MAX_MINUTOS ?> minutos.
     Cada examen puede llevar <b>preguntas propias</b> (tipo test, verdadero/falso, respuesta corta o desarrollo, con los puntos que quieras) y <b>preguntas automáticas</b> tipo test sacadas del temario y el Código Penal (1 punto cada una). Las de desarrollo las corriges tú desde «Ver respuestas y corregir».</p>
   <details class="editable"><summary>+ Nuevo examen</summary><div><?= $formExamen(['id' => 0, 'titulo' => '', 'descripcion' => '', 'grupos' => '[]', 'num_preguntas' => 20, 'minutos' => 40, 'nota_minima' => 70, 'destinatarios' => 'todos', 'barajar' => 1, 'mostrar_resultado' => 1, 'intentos_max' => 1, 'fecha_limite' => null]) ?></div></details>
   <?php foreach (filas('SELECT * FROM examenes ORDER BY id DESC') as $ex):
@@ -819,6 +830,7 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
   <section class="panel" id="web">
     <h2 class="h-sm" style="margin-bottom:6px">Web, acceso y avisos</h2>
     <?= $ini('ajustes_web') ?><input type="hidden" name="ancla" value="web">
+      <?= $campo('Nombre del portal (se muestra junto a las siglas: «' . nombre_portal() . ' ' . cfg('siglas') . '»)', 'nombre_portal', ajuste('nombre_portal', ''), 'maxlength="30" placeholder="Gestión"') ?>
       <?= $campo('Dirección pública de la web', 'url_publica', ajuste('url_publica', ''), 'placeholder="https://doj.tudominio.com" type="url"') ?>
       <p class="ayuda muted" style="font-size:12px;margin-top:-6px">La que se pone en los avisos de Discord y en «Entrar con Discord». Vacío = la dirección desde la que abres ahora el panel (<?= e(url_publica()) ?>).</p>
       <h3 style="margin:16px 0 6px">Entrar con Discord</h3>
@@ -856,6 +868,20 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
       <?= $ini('codigo_mando_nuevo') ?><input type="hidden" name="ancla" value="codigo-mando"><button class="btn btn-sm btn-acento btn-titulo" onclick="return confirm('¿Generar un código nuevo? El actual dejará de funcionar.')"><?= $cm !== '' ? 'Generar uno nuevo' : 'Generar código' ?></button></form>
       <?php if (ajuste('codigo_mando', '') !== ''): ?><?= $ini('codigo_mando_quitar') ?><input type="hidden" name="ancla" value="codigo-mando"><button class="btn btn-sm">Quitar</button></form><?php endif; ?>
     </div>
+  </section>
+  <section class="panel" id="juzgado">
+    <h2 class="h-sm" style="margin-bottom:6px">Juzgado: funciones por trabajo</h2>
+    <p class="muted" style="font-size:14px">Aquí decides, <b>por rango</b>, qué secciones del juzgado ve cada uno y qué puede hacer en ellas. El rol de la cuenta (miembro, mando, admin) no cuenta aquí: solo el rango.</p>
+    <?= $ini('permisos_juzgado') ?><input type="hidden" name="ancla" value="juzgado">
+      <div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Rango</th>
+        <?php foreach (FUNCIONES_JUZGADO as $fn => [$nombre, $desc]): ?><th title="<?= e($desc) ?>" style="text-align:center"><?= e($nombre) ?></th><?php endforeach; ?></tr></thead><tbody>
+      <?php $permJ = []; foreach (array_keys(FUNCIONES_JUZGADO) as $fn) $permJ[$fn] = rangos_permiso($fn);
+      foreach (rangos() as $r): ?>
+        <tr><td><?= e($r) ?></td><?php foreach (array_keys(FUNCIONES_JUZGADO) as $fn): ?><td style="text-align:center"><input type="checkbox" name="perm[<?= $fn ?>][]" value="<?= e($r) ?>"<?= in_array($r, $permJ[$fn], true) ? ' checked' : '' ?> aria-label="<?= e("$r · " . FUNCIONES_JUZGADO[$fn][0]) ?>"></td><?php endforeach; ?></tr>
+      <?php endforeach; ?>
+      </tbody></table></div>
+      <ul class="muted" style="font-size:13px;margin:10px 0"><?php foreach (FUNCIONES_JUZGADO as [$nombre, $desc]): ?><li><b><?= e($nombre) ?>:</b> <?= e($desc) ?></li><?php endforeach; ?></ul>
+      <?= $guardar ?></form>
   </section>
   <section class="panel" id="calculadora">
     <h2 class="h-sm" style="margin-bottom:6px">Calculadora de condenas</h2>

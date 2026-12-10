@@ -30,7 +30,7 @@ $apellido = preg_split('/\s+/', trim($u['personaje'])); $apellido = end($apellid
     </div>
   </div>
   <div class="busca-caja">
-    <span class="etq">Buscar en el manual</span>
+    <span class="etq">Buscar en la normativa</span>
     <form onsubmit="event.preventDefault();const i=document.querySelector('[data-buscador] input');i.value=this.q.value;i.dispatchEvent(new Event('input'));i.focus()">
       <input name="q" placeholder="Procedimiento, artículo o código…" aria-label="Buscar"><button class="btn btn-sm btn-titulo" type="submit">Buscar</button>
     </form>
@@ -50,7 +50,7 @@ $apellido = preg_split('/\s+/', trim($u['personaje'])); $apellido = end($apellid
 <div class="rejilla-2">
   <div>
     <section class="panel">
-      <div class="panel-cab"><h2 class="h-sm">Procedimientos</h2><a href="<?= e(url('manual/temario')) ?>">Abrir el manual</a></div>
+      <div class="panel-cab"><h2 class="h-sm">Procedimientos</h2><a href="<?= e(url('manual/temario')) ?>">Abrir los procedimientos</a></div>
       <div class="lista-normativas">
         <?php foreach ($tem as $n): $tot = count($n['apartados']); $d = count(array_intersect(array_column($n['apartados'], 'id'), $dom)); ?>
           <a class="item-norm" href="<?= e(url('manual/temario?n=' . $n['id'])) ?>"><span><b><?= e($n['titulo']) ?></b><small><?= e($n['ambito']) ?> · <?= $tot ?> apartados<?= $d ? " · $d dominados" : '' ?></small></span>→</a>
@@ -68,7 +68,7 @@ $apellido = preg_split('/\s+/', trim($u['personaje'])); $apellido = end($apellid
   <div>
     <section class="panel">
       <div class="panel-cab"><h2 class="h-sm">Notas extras</h2><a href="<?= e(url('manual/notas')) ?>">Ver todas</a></div>
-      <?php if (!$notas): ?><p class="muted" style="font-size:14px">Todavía no hay notas. Aquí salen los casos que no cubre el manual.</p><?php endif; ?>
+      <?php if (!$notas): ?><p class="muted" style="font-size:14px">Todavía no hay notas. Aquí salen los casos que no cubre la normativa.</p><?php endif; ?>
       <?php foreach ($notas as $nn): ?><a class="item-norm" style="margin-bottom:8px" href="<?= e(url('manual/notas#nota-' . $nn['id'])) ?>"><span><b><?= e($nn['titulo']) ?></b><small><?= fecha_es($nn['creada']) ?></small></span>→</a><?php endforeach; ?>
     </section>
     <section class="panel">

@@ -1,4 +1,4 @@
-/* DOJ · JavaScript común del manual (buscador, asistente, guardado). */
+/* DOJ · JavaScript común del portal (buscador, asistente, guardado). */
 (() => {
   const D = window.DOJ || { base: '', csrf: '' };
   const u = p => D.base + '/' + p.replace(/^\//, '');
@@ -54,7 +54,7 @@
     });
   }
 
-  /* ---------- Asistente del manual ---------- */
+  /* ---------- Asistente ---------- */
   const panel = document.querySelector('.asistente');
   if (panel) {
     const msgs = panel.querySelector('.asis-msgs'), form = panel.querySelector('form'), inp = form.querySelector('input');
@@ -73,7 +73,7 @@
       }
       msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
     };
-    const saludo = { rol: 'assistant', texto: 'Hola. Pregúntame lo que necesites del manual: procedimientos, artículos del Código Penal, condenas, códigos o plantillas.\n\nSi la duda es sobre un caso concreto que el manual no cubre, te diré que lo consultes con un superior.' };
+    const saludo = { rol: 'assistant', texto: 'Hola. Pregúntame lo que necesites de la normativa: procedimientos, artículos del Código Penal, condenas, códigos o plantillas.\n\nSi la duda es sobre un caso concreto que la normativa no cubre, te diré que lo consultes con un superior.' };
     const pintarTodo = () => { msgs.innerHTML = ''; burbuja(saludo); historial.forEach(burbuja); };
     document.querySelector('[data-asistente-abrir]').addEventListener('click', () => { panel.classList.add('abierto'); pintarTodo(); inp.focus(); });
     panel.querySelector('[data-asistente-cerrar]').addEventListener('click', () => panel.classList.remove('abierto'));
@@ -83,7 +83,7 @@
       const texto = inp.value.trim(); if (!texto) return;
       inp.value = '';
       const yo = { rol: 'user', texto }; historial.push(yo); burbuja(yo);
-      const espera = burbuja({ rol: 'assistant', texto: 'Buscando en el manual…' });
+      const espera = burbuja({ rol: 'assistant', texto: 'Buscando en la normativa…' });
       try {
         const r = await api('asistente', { pregunta: texto, historial: historial.slice(-8, -1) });
         espera.remove();

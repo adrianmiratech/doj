@@ -29,7 +29,7 @@ if ($i):
   <button class="btn btn-acento btn-titulo" type="button" id="btn-entregar">Entregar</button>
 </header>
 <main class="examen-cuerpo">
-  <div class="alerta alerta-info" style="font-size:14px">🔒 Durante el examen no puedes abrir el manual. Si cambias de pestaña, minimizas o sales de la ventana recibes un aviso; al <b>tercer aviso</b> quedas expulsado. El examen se entrega solo al acabarse el tiempo.</div>
+  <div class="alerta alerta-info" style="font-size:14px">🔒 Durante el examen no puedes abrir el resto del portal. Si cambias de pestaña, minimizas o sales de la ventana recibes un aviso; al <b>tercer aviso</b> quedas expulsado. El examen se entrega solo al acabarse el tiempo.</div>
   <div class="examen-mapa" id="mapa" aria-label="Preguntas"></div>
   <section class="tarjeta-estudio" id="pregunta" aria-live="polite"></section>
   <div class="botonera" style="justify-content:space-between">
@@ -217,7 +217,7 @@ $veNota = fn($h) => (int)$h['mostrar_resultado'] === 1 || examen_tiene_nota_manu
 <div class="modal" id="modal" hidden><div class="modal-caja" role="dialog" aria-modal="true">
   <h3 class="h-md">Antes de empezar</h3>
   <ul class="texto" style="margin:12px 0">
-    <li>Mientras dure el examen <b>no podrás abrir el manual</b>, ni desde otra pestaña. Si cierras la web, al volver a entrar seguirás en el examen.</li>
+    <li>Mientras dure el examen <b>no podrás abrir el resto del portal</b>, ni desde otra pestaña. Si cierras la web, al volver a entrar seguirás en el examen.</li>
     <li>El tiempo empieza a contar ya y <b>no se para</b>. Cuando se acaba, el examen se entrega solo.</li>
     <li>Cada vez que cambies de pestaña, minimices o salgas de la ventana recibes un aviso. <b>Al tercer aviso quedas expulsado.</b></li>
     <li>Cada vez que empiezas gastas un intento, aunque no lo termines.</li>

@@ -41,7 +41,7 @@ function db(): PDO {
 }
 
 /** Sube este número cuando cambie el esquema: las tablas nuevas se crean solas sin reinstalar. */
-const ESQUEMA_VERSION = 12;   // v12: envíos del bot sin duplicar (bot_envios) · v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel) · v11: repara instalaciones sin cuentas
+const ESQUEMA_VERSION = 13;   // v13: agenda judicial, sentencias y citaciones · v12: envíos del bot sin duplicar (bot_envios) · v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel) · v11: repara instalaciones sin cuentas
 
 /** Crea o actualiza las tablas automáticamente (y carga el contenido de ejemplo la primera vez). */
 function actualizar_bd(PDO $pdo): void {
@@ -211,6 +211,18 @@ function esquema_sql(): array {
   id $PK, discord_id $STR NOT NULL, usuario $STR NOT NULL, tipo $STR NOT NULL, asunto $STR NOT NULL, descripcion $TXT,
   canal_id $STR NULL, estado $STR NOT NULL DEFAULT 'abierto', reclamado_por $STR NULL, abierto $STR NOT NULL,
   cerrado $STR NULL, cerrado_por $STR NULL, motivo_cierre $TXT, mensajes INT NOT NULL DEFAULT 0, transcripcion $TXT)$END",
+"CREATE TABLE IF NOT EXISTS agenda (
+  id $PK, tipo $STR NOT NULL, fecha $STR NOT NULL, lugar $STR NULL, expediente $STR NULL, acusado $STR NULL, cargos $TXT,
+  juez $STR NULL, fiscal $STR NULL, defensa $STR NULL, notas $TXT, estado $STR NOT NULL DEFAULT 'programada',
+  discord_msg_id $STR NULL, creado_por $STR NOT NULL, creado $STR NOT NULL, actualizado $STR NULL,
+  solicitante_id INT NULL, respuesta $TXT, discord_evento_id $STR NULL)$END",
+"CREATE TABLE IF NOT EXISTS sentencias (
+  id $PK, expediente $STR NULL, tribunal $STR NOT NULL, juez $STR NOT NULL, acusado $STR NOT NULL, delitos $TXT,
+  fallo $STR NOT NULL, penas $TXT, resumen $TXT, fecha $STR NOT NULL, estado $STR NOT NULL DEFAULT 'firme', agenda_id INT NULL,
+  discord_msg_id $STR NULL, publicado_por $STR NOT NULL, creado $STR NOT NULL, actualizado $STR NULL, recurso $TXT)$END",
+"CREATE TABLE IF NOT EXISTS citaciones (
+  id $PK, agenda_id INT NULL, citado $STR NOT NULL, discord_id $STR NULL, calidad $STR NOT NULL, fecha $STR NOT NULL, lugar $STR NULL,
+  motivo $TXT, estado $STR NOT NULL DEFAULT 'emitida', discord_msg_id $STR NULL, emitida_por $STR NOT NULL, creado $STR NOT NULL, actualizado $STR NULL)$END",
 "CREATE TABLE IF NOT EXISTS bot_envios (
   idem VARCHAR(64) NOT NULL PRIMARY KEY, accion $STR NOT NULL, respuesta $TXT, fecha INT NOT NULL)$END",
 "CREATE TABLE IF NOT EXISTS sesiones (

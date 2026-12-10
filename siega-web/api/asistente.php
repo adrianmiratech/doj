@@ -19,8 +19,8 @@ $fuentes = array_map(fn($h) => ['titulo' => $h['titulo'], 'enlace' => $h['enlace
 
 $clave = (string)cfg('anthropic_key');
 if ($clave === '') {
-    if (!$hits) json_out(['respuesta' => 'No encuentro nada sobre eso en el manual. Prueba con otras palabras o consúltalo con un superior.', 'fuentes' => []]);
-    $txt = "Esto es lo que dice el manual:\n";
+    if (!$hits) json_out(['respuesta' => 'No encuentro nada sobre eso en la normativa. Prueba con otras palabras o consúltalo con un superior.', 'fuentes' => []]);
+    $txt = "Esto es lo que dice la normativa:\n";
     foreach (array_slice($hits, 0, 3) as $h) {
         $cuerpo = mb_strimwidth($h['texto'], 0, 260, '…');
         $txt .= "\n• " . (str_contains($cuerpo, $h['titulo']) || str_starts_with($cuerpo, explode(' · ', $h['titulo'])[0]) ? $cuerpo : $h['titulo'] . ': ' . $cuerpo);
@@ -30,8 +30,8 @@ if ($clave === '') {
 
 $contexto = '';
 foreach ($hits as $i => $h) $contexto .= '[' . ($i + 1) . '] ' . $h['tipo'] . ' › ' . $h['titulo'] . "\n" . mb_substr($h['texto'], 0, 1800) . "\n\n";
-$sistema = 'Eres el asistente del manual interno del ' . cfg('nombre_largo') . ' (' . cfg('siglas') . ') en el servidor de roleplay ' . cfg('servidor') . '. '
-    . 'Responde en español, breve y directo, usando SOLO los fragmentos del manual que se te dan. Cita el apartado o artículo. '
+$sistema = 'Eres el asistente de la normativa interna del ' . cfg('nombre_largo') . ' (' . cfg('siglas') . ') en el servidor de roleplay ' . cfg('servidor') . '. '
+    . 'Responde en español, breve y directo, usando SOLO los fragmentos de la normativa que se te dan. Cita el apartado o artículo. '
     . 'Si la respuesta no está en los fragmentos, dilo y recomienda consultarlo con un superior. No inventes artículos, condenas ni multas. '
     . "Texto plano, sin markdown.\n\nFRAGMENTOS DEL MANUAL:\n" . ($contexto ?: '(ninguno encontrado)');
 

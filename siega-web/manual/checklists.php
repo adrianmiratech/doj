@@ -9,7 +9,7 @@ $cats = array_keys($porCat);
 <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
   <div>
     <h1 class="h-lg titulo-pag">Checklist procedimientos</h1>
-    <p class="intro">Los pasos de cada procedimiento, resumidos del manual para seguirlos en servicio. Ve marcando lo que hagas: se queda guardado en este dispositivo.</p>
+    <p class="intro">Los pasos de cada procedimiento, resumidos de la normativa para seguirlos en servicio. Ve marcando lo que hagas: se queda guardado en este dispositivo.</p>
   </div>
   <button class="btn btn-sm btn-titulo" type="button" id="reiniciar-todas">↺ Reiniciar todas</button>
 </div>

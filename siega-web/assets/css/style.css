@@ -624,3 +624,27 @@ details.editable > summary svg { width: 16px; height: 16px; flex: none; }
 .anuncio-txt { margin-top: 8px; overflow-wrap: anywhere; }
 .anuncio-img { margin-top: 10px; border: var(--edge); border-radius: 10px; max-height: 420px; object-fit: contain; }
 .mencion { background: var(--accent-soft); border-radius: 4px; padding: 0 4px; font-weight: 600; }
+
+/* ---------- Juzgado: agenda judicial y sentencias ---------- */
+.agenda, .sentencias { display: grid; gap: 12px; }
+.agenda-item { display: grid; grid-template-columns: 74px 1fr; gap: 16px; align-items: start; }
+.agenda-fecha { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: var(--edge); border-radius: 10px; background: var(--accent); color: #1a1406; box-shadow: 2px 2px 0 var(--sombra); text-transform: uppercase; line-height: 1.05; }
+.agenda-fecha b { font-family: var(--heading); font-size: 28px; }
+.agenda-fecha span { font-family: var(--heading); font-weight: 700; font-size: 13px; }
+.agenda-fecha small { font-family: var(--mono); font-size: 11px; margin-top: 4px; }
+.agenda-cuerpo { min-width: 0; }
+.agenda-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agenda-cab h2 { margin: 0; margin-right: auto; }
+.agenda-meta { margin: 4px 0 8px; font-size: 14px; }
+.agenda-partes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0; }
+.agenda-partes span { display: flex; flex-direction: column; font-weight: 600; }
+.agenda-partes small { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted, inherit); opacity: .75; }
+.agenda-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 10px; }
+.agenda-acciones form { margin: 0; }
+.agenda-acciones details.editable { flex-basis: 100%; }
+.agenda-cancelada, .sentencia-anulada { opacity: .65; }
+.agenda-cancelada .agenda-fecha { background: var(--white); }
+.sentencia-txt { margin: 8px 0; }
+.sentencia-recurso { font-size: 14px; padding: 8px 12px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 0 8px 8px 0; }
+.buscador-mini input { min-width: 260px; padding: 8px 12px; border: var(--edge); border-radius: 8px; background: var(--white); font: inherit; }
+@media (max-width: 640px) { .agenda-item { grid-template-columns: 1fr; } .agenda-fecha { flex-direction: row; gap: 8px; justify-content: center; } .buscador-mini input { min-width: 0; width: 100%; } }

@@ -18,7 +18,7 @@ head_html("$sig · Departamento de Justicia de San Andreas");
     <a class="l" href="#ciudadanos">Ciudadanos</a>
     <a class="l" href="#unete">Únete</a>
     <?= boton_tema() ?>
-    <a class="btn btn-negro btn-sm" href="<?= e(url('manual')) ?>"><?= icono('libro') ?> Manual para miembros <?= icono('flecha') ?></a>
+    <a class="btn btn-negro btn-sm" href="<?= e(url('manual')) ?>"><?= icono('libro') ?> Portal del <?= e(cfg('siglas')) ?> <?= icono('flecha') ?></a>
   </nav>
 </header>
 
@@ -121,7 +121,7 @@ head_html("$sig · Departamento de Justicia de San Andreas");
 
 <footer class="pie">
   <a href="#inicio" class="marca" style="margin:0"><img src="<?= e(url('assets/img/logo.svg')) ?>" alt=""><span style="color:#fff"><?= e(cfg('nombre_largo')) ?> · <?= e(cfg('servidor')) ?></span></a>
-  <span><a href="<?= e(url('manual')) ?>">Manual</a><a href="<?= e(url('denuncia')) ?>">Denuncias</a><a href="#inicio">Volver arriba ↑</a></span>
+  <span><a href="<?= e(url('manual')) ?>">Portal del personal</a><a href="<?= e(url('denuncia')) ?>">Denuncias</a><a href="#inicio">Volver arriba ↑</a></span>
 </footer>
 <script>
 (() => {

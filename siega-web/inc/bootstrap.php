@@ -38,6 +38,7 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/sistema.php';
 require __DIR__ . '/personal.php';
+require __DIR__ . '/juzgado.php';
 require __DIR__ . '/tickets.php';
 require __DIR__ . '/iconos.php';
 require __DIR__ . '/estudio.php';

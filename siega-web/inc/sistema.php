@@ -166,7 +166,7 @@ function discord_encolar(string $tipo, array $datos): void {
     if ($tipo === 'aviso_direccion' && ajuste($datos['ajuste'] ?? 'aviso_cuentas', '1') !== '1') return;
     if ($tipo === 'md' && ajuste('md_resultados', '1') !== '1') return;
     unset($datos['ajuste']);
-    try { q('INSERT INTO discord_cola (tipo, datos, creado) VALUES (?,?,?)', [$tipo, json_encode($datos, JSON_UNESCAPED_UNICODE), ahora()]); }
+    try { q('INSERT INTO discord_cola (tipo, datos, creado) VALUES (?,?,?)', [$tipo, json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), ahora()]); }
     catch (Throwable) { }
 }
 

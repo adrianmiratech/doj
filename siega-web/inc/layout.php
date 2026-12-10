@@ -1,5 +1,5 @@
 <?php
-/* Plantilla común del manual: barra lateral, barra superior y asistente. */
+/* Plantilla común del portal de gestión: barra lateral, barra superior y asistente. */
 
 function head_html(string $titulo): void { ?>
 <!doctype html>
@@ -12,7 +12,7 @@ function head_html(string $titulo): void { ?>
 <link rel="icon" href="<?= e(url('assets/img/logo.svg')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>?v=4">
+<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>?v=5">
 <script>window.DOJ = { base: <?= json_encode(base()) ?>, csrf: <?= json_encode(csrf()) ?> };</script>
 <script>
 /* Tema claro/oscuro: elección guardada o, si no hay, el tema del sistema. Va en <head> para que no parpadee. */
@@ -44,9 +44,9 @@ function manual_inicio(string $titulo, string $activo): array {
     $pend = pendientes_repaso((int)$u['id']);
     $nExam = count(examenes_disponibles((int)$u['id']));
     $sig = cfg('siglas');
-    head_html("$titulo · Manual $sig");
+    head_html("$titulo · " . nombre_portal() . " $sig");
     $nav = [
-        'Manual' => [
+        'Normativa' => [
             ['panel', 'Panel', 'panel', 'manual/panel'],
             ['temario', 'Procedimientos', 'libro', 'manual/temario'],
             ['codigo-penal', 'Código Penal', 'balanza', 'manual/codigo-penal'],
@@ -60,18 +60,26 @@ function manual_inicio(string $titulo, string $activo): array {
             ['test', 'Test', 'test', 'manual/test'],
             ['huecos', 'Huecos', 'huecos', 'manual/huecos'],
         ],
+        'Juzgado' => [
+            ['agenda', 'Agenda judicial', 'calendario', 'manual/agenda', puede_gestionar('agenda_gestionar', $u) ? (int)valor("SELECT COUNT(*) FROM agenda WHERE estado = 'solicitada'") : 0],
+            ['citaciones', 'Citaciones', 'persona', 'manual/citaciones'],
+            ['sentencias', 'Sentencias', 'mazo', 'manual/sentencias'],
+        ],
         'Miembro' => [['anuncios', 'Anuncios', 'alerta', 'manual/anuncios', (int)valor('SELECT COUNT(*) FROM anuncios WHERE fecha > ?', [$_SESSION['anuncios_visto'] ?? date('Y-m-d H:i:s', strtotime('-3 days'))])],
                       ['expediente', 'Mi expediente', 'expediente', 'manual/expediente']],
     ];
+    // Juzgado: cada rango ve solo las secciones que tiene permitidas (Ajustes › Juzgado)
+    $nav['Juzgado'] = array_values(array_filter($nav['Juzgado'], fn($it) => puede_gestionar("{$it[0]}_ver", $u)));
+    if (!$nav['Juzgado']) unset($nav['Juzgado']);
     if (es_mando($u)) $nav['Miembro'][] = ['mando', 'Panel de mando', 'mando', 'manual/mando'];
     ?>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <div class="app">
   <aside class="lateral" id="lateral">
-    <a class="marca" href="<?= e(url('manual/panel')) ?>"><img src="<?= e(url('assets/img/logo.svg')) ?>" alt=""><span><b>MANUAL <?= e($sig) ?></b><small>Manual · <?= e(cfg('servidor')) ?></small></span></a>
+    <a class="marca" href="<?= e(url('manual/panel')) ?>"><img src="<?= e(url('assets/img/logo.svg')) ?>" alt=""><span><b><?= e(mb_strtoupper(nombre_portal())) ?> <?= e($sig) ?></b><small>Departamento de Justicia · <?= e(cfg('servidor')) ?></small></span></a>
     <div class="progreso-mini" title="Temario dominado: <?= $pct ?>%"><span style="width:<?= $pct ?>%"></span></div>
-    <nav class="lateral-nav" aria-label="Menú del manual">
+    <nav class="lateral-nav" aria-label="Menú del portal">
     <?php foreach ($nav as $grupo => $items): ?>
       <div class="nav-grupo"><span><?= e($grupo) ?></span></div>
       <?php foreach ($items as $it): ?>
@@ -96,7 +104,7 @@ function manual_inicio(string $titulo, string $activo): array {
       <h2><?= e($titulo) ?></h2>
       <div class="buscador" data-buscador>
         <?= str_replace('<svg', '<svg class="lupa"', icono('buscar')) ?>
-        <input type="search" placeholder="Buscar normativa, artículo o código…" aria-label="Buscar en el manual" autocomplete="off">
+        <input type="search" placeholder="Buscar normativa, artículo o código…" aria-label="Buscar en la normativa" autocomplete="off">
         <span class="kbd">/</span>
         <div class="resultados" role="listbox"></div>
       </div>
@@ -112,19 +120,19 @@ function manual_fin(): void { ?>
     </main>
   </div>
 </div>
-<button class="asistente-btn" type="button" data-asistente-abrir aria-label="Abrir el asistente del manual"><?= icono('robot') ?></button>
-<section class="asistente" aria-label="Asistente del manual">
+<button class="asistente-btn" type="button" data-asistente-abrir aria-label="Abrir el asistente"><?= icono('robot') ?></button>
+<section class="asistente" aria-label="Asistente">
   <div class="asis-cab">
     <span class="avatar" style="background:var(--accent)"><?= icono('robot') ?></span>
-    <span><b>Asistente del manual</b><small>● Responde al momento</small></span>
+    <span><b>Asistente del DOJ</b><small>● Responde al momento</small></span>
     <button type="button" data-asistente-nuevo title="Nueva conversación"><?= icono('editar') ?></button>
     <button type="button" data-asistente-cerrar title="Cerrar" style="margin-left:6px"><?= icono('cerrar') ?></button>
   </div>
   <div class="asis-msgs"></div>
   <form class="asis-form"><input type="text" placeholder="Escribe tu pregunta…" maxlength="500" aria-label="Pregunta"><button type="submit" aria-label="Enviar">↑</button></form>
-  <div class="asis-nota">Responde con el manual y las notas, pero puede equivocarse: comprueba la fuente.</div>
+  <div class="asis-nota">Responde con la normativa y las notas, pero puede equivocarse: comprueba la fuente.</div>
 </section>
-<script src="<?= e(url('assets/js/app.js')) ?>?v=1"></script>
+<script src="<?= e(url('assets/js/app.js')) ?>?v=2"></script>
 </body>
 </html>
 <?php }

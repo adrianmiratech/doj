@@ -163,11 +163,14 @@ switch ($in['accion'] ?? '') {
             if ($it['tipo'] === 'sync_miembro' && ($u = fila('SELECT * FROM usuarios WHERE id = ?', [$d['usuario_id'] ?? 0]))) $d['miembro'] = ficha_miembro($u);
             if (in_array($it['tipo'], ['sancion', 'sancion_fin'], true) && ($sn = fila('SELECT * FROM sanciones WHERE id = ?', [$d['id'] ?? 0]))) $d['sancion'] = $sn + ['tipo_txt' => SANCION_TIPOS[$sn['tipo']] ?? $sn['tipo']];
             if ($it['tipo'] === 'oposicion' && ($op = fila('SELECT * FROM oposiciones WHERE id = ?', [$d['id'] ?? 0]))) $d['oposicion'] = ficha_oposicion($op);
+            if ($it['tipo'] === 'agenda' && ($ag = fila('SELECT * FROM agenda WHERE id = ?', [$d['id'] ?? 0]))) $d['agenda'] = ficha_agenda($ag) + ['enlace' => url_publica() . '/manual/agenda#s' . $ag['id']];
+            if ($it['tipo'] === 'citacion' && ($ci = fila('SELECT * FROM citaciones WHERE id = ?', [$d['id'] ?? 0]))) $d['citacion'] = ficha_citacion($ci) + ['enlace' => url_publica() . '/manual/citaciones#c' . $ci['id']];
+            if ($it['tipo'] === 'sentencia' && ($st = fila('SELECT * FROM sentencias WHERE id = ?', [$d['id'] ?? 0]))) $d['sentencia'] = ficha_sentencia($st) + ['enlace' => url_publica() . '/manual/sentencias#n' . $st['id']];
             if (!empty($d['enlace'])) $d['enlace'] = url_publica() . '/' . ltrim($d['enlace'], '/');
             $out[] = ['id' => (int)$it['id'], 'tipo' => $it['tipo'], 'datos' => $d];
             // Marca como entregado y borra el PIN de la cola (solo viaja una vez)
             unset($d['pin']);
-            q('UPDATE discord_cola SET procesado = ?, datos = ? WHERE id = ?', [ahora(), json_encode($d, JSON_UNESCAPED_UNICODE), $it['id']]);
+            q('UPDATE discord_cola SET procesado = ?, datos = ? WHERE id = ?', [ahora(), json_encode($d, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $it['id']]);
         }
         json_out(['ok' => true, 'items' => $out, 'url' => url_publica(), 'ticket_version' => ticket_config_version()]);
 
@@ -176,6 +179,19 @@ switch ($in['accion'] ?? '') {
             q('UPDATE discord_cola SET error = ? WHERE id = ?', [mb_substr((string)$in['error'], 0, 1000), (int)($in['id'] ?? 0)]);
             actividad('Aviso de Discord fallido', "#" . (int)($in['id'] ?? 0) . ': ' . mb_substr((string)$in['error'], 0, 300), 'discord', 'Bot');
         }
+        json_out(['ok' => true]);
+
+    case 'publicado':
+        // El bot avisa del mensaje (y del evento, en la agenda) que ha creado en Discord, para editarlos después
+        $tabla = ['agenda' => 'agenda', 'sentencia' => 'sentencias', 'citacion' => 'citaciones'][$in['tabla'] ?? ''] ?? null;
+        if (!$tabla) json_out(['ok' => false, 'error' => 'Tabla no válida'], 400);
+        $sets = []; $vals = [];
+        foreach (['msg_id' => 'discord_msg_id', 'evento_id' => 'discord_evento_id'] as $k => $col) {
+            if (!array_key_exists($k, $in) || ($tabla !== 'agenda' && $k === 'evento_id')) continue;
+            $v = $txt($k, 32); if ($v !== '' && !preg_match('/^\d{15,25}$/', $v)) continue;
+            $sets[] = "$col = ?"; $vals[] = $v ?: null;
+        }
+        if ($sets) q("UPDATE $tabla SET " . implode(', ', $sets) . ' WHERE id = ?', [...$vals, (int)($in['id'] ?? 0)]);
         json_out(['ok' => true]);
 
     case 'miembro':

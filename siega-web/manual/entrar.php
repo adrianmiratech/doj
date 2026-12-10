@@ -20,16 +20,17 @@ $conDiscord = discord_oauth_listo();
 $puedeCrear = registro_manual_permitido();
 if (!$puedeCrear) $modo = 'entrar';
 if ($u && !$pendiente) redirigir('manual/panel');
-head_html("Entrar · Manual $sig");
+head_html("Entrar · " . nombre_portal() . " $sig");
 $pinInputs = fn() => implode('', array_map(fn($i) => '<input name="pin[]" inputmode="numeric" pattern="\d" maxlength="1" aria-label="Cifra ' . ($i + 1) . ' del PIN" required>', range(0, 3)));
 ?>
 <body>
 <div class="entrar">
   <section class="entrar-izq">
     <span class="kicker"><?= e($sig) ?> · <?= e(cfg('servidor')) ?> · Uso interno</span>
-    <h1 class="h-xl" style="margin:24px 0 18px">MANUAL<br><span class="acento"><?= e($sig) ?></span></h1>
-    <p style="font-size:19px;max-width:460px">Los procedimientos del Departamento de Justicia, a mano en cada servicio. Solo para miembros oficiales.</p>
+    <h1 class="h-xl" style="margin:24px 0 18px"><?= e(mb_strtoupper(nombre_portal())) ?><br><span class="acento"><?= e($sig) ?></span></h1>
+    <p style="font-size:19px;max-width:460px">El portal de gestión del Departamento de Justicia: agenda judicial, sentencias, personal y normativa. Solo para miembros oficiales.</p>
     <ul>
+      <li>Agenda judicial y sentencias, publicadas también en Discord.</li>
       <li>Todos los procedimientos y el Código Penal en un sitio, con buscador.</li>
       <li>Calculadora de condenas, términos jurídicos y plantillas siempre a mano.</li>
       <li>Repaso, test y huecos en tu cuenta.</li>
@@ -40,17 +41,17 @@ $pinInputs = fn() => implode('', array_map(fn($i) => '<input name="pin[]" inputm
       <?php if ($suspendida): ?>
         <div class="pendiente-ico"><?= icono('reloj') ?></div>
         <h2 class="h-md">TU CUENTA ESTÁ SUSPENDIDA</h2>
-        <p>Hola, <strong><?= e($u['personaje']) ?></strong>. Ahora mismo no tienes acceso al manual del <?= e($sig) ?>. Si crees que es un error, habla con la dirección por Discord.</p>
+        <p>Hola, <strong><?= e($u['personaje']) ?></strong>. Ahora mismo no tienes acceso al portal del <?= e($sig) ?>. Si crees que es un error, habla con la dirección por Discord.</p>
         <div class="botonera"><a class="btn" href="?salir=1"><?= icono('salir') ?> Salir</a></div>
       <?php elseif ($pendiente): $nueva = !empty($_SESSION['recien_registrado']); unset($_SESSION['recien_registrado']); ?>
         <div class="pendiente-ico"><?= icono('reloj') ?></div>
         <?php if ($nueva): ?><div class="alerta alerta-ok">Solicitud enviada correctamente.</div><?php endif; ?>
         <h2 class="h-md">TU USUARIO ESTÁ PENDIENTE</h2>
-        <p>Hola, <strong><?= e($u['personaje']) ?></strong>. Tu cuenta tiene que ser <b>aprobada por un mando</b> del <?= e($sig) ?> antes de que puedas entrar al manual.</p>
+        <p>Hola, <strong><?= e($u['personaje']) ?></strong>. Tu cuenta tiene que ser <b>aprobada por un mando</b> del <?= e($sig) ?> antes de que puedas entrar al portal.</p>
         <ol class="pasos-pend">
           <li class="hecho"><span>Cuenta creada como <b>@<?= e($u['discord']) ?></b> el <?= fecha_es($u['alta']) ?>.</span></li>
           <li class="ahora">Un mando revisa y aprueba tu solicitud.</li>
-          <li>Entras al manual<?= $conDiscord ? ' con el botón «Entrar con Discord»' : ' con tu Discord y tu PIN' ?>.</li>
+          <li>Entras al portal<?= $conDiscord ? ' con el botón «Entrar con Discord»' : ' con tu Discord y tu PIN' ?>.</li>
         </ol>
         <p class="muted" style="font-size:13px">Si tarda, avisa a un mando por Discord. Tu rango lo pone la administración al aprobarte.</p>
         <div class="botonera"><a class="btn btn-acento btn-titulo" href="<?= e(url('manual/entrar')) ?>">Comprobar de nuevo</a><a class="btn" href="?salir=1"><?= icono('salir') ?> Salir</a></div>
@@ -73,7 +74,7 @@ $pinInputs = fn() => implode('', array_map(fn($i) => '<input name="pin[]" inputm
           <div class="campo"><label for="discord">Nombre de Discord</label><input id="discord" name="discord" maxlength="60" autocomplete="username" value="<?= e($_POST['discord'] ?? '') ?>" required></div>
           <div class="campo" data-solo="crear"><label for="personaje">Nombre de tu personaje</label><input id="personaje" name="personaje" maxlength="60" value="<?= e($_POST['personaje'] ?? '') ?>"></div>
           <div class="campo"><label data-txt-entrar="Tu PIN de 4 cifras" data-txt-crear="Inventa un PIN de 4 cifras">PIN</label><div class="pin"><?= $pinInputs() ?></div>
-            <span class="ayuda" data-solo="crear">No es tu contraseña de Discord: solo sirve para este manual.</span></div>
+            <span class="ayuda" data-solo="crear">No es tu contraseña de Discord: solo sirve para este portal.</span></div>
           <button class="btn btn-acento btn-titulo" type="submit" style="width:100%;justify-content:center" data-txt-entrar="Entrar" data-txt-crear="Pedir acceso">Entrar</button>
           <p class="ayuda muted" data-solo="crear" style="font-size:13px;margin-top:14px">Entras como <?= e(rangos()[0]) ?> y tu cuenta queda pendiente hasta que un mando la apruebe. Tu rango lo pone la administración.</p>
         </form>
