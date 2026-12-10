@@ -8,9 +8,10 @@ require_once __DIR__ . '/../inc/bootstrap.php';
 $fallo = function (string $msg) { flash($msg, 'error'); redirigir('manual/entrar'); };
 if (!discord_oauth_listo()) $fallo('El acceso con Discord aún no está configurado. Avisa a la administración.');
 
-// 1) Ir a Discord
+// 1) Ir a Discord (con ?vincular=1 y sesión iniciada: vincula la cuenta actual en vez de entrar)
 if (!isset($_GET['code']) && !isset($_GET['error'])) {
     $_SESSION['oauth_state'] = bin2hex(random_bytes(16));
+    $_SESSION['oauth_vincular'] = !empty($_GET['vincular']) && usuario() ? (int)usuario()['id'] : 0;
     header('Location: https://discord.com/oauth2/authorize?' . http_build_query([
         'response_type' => 'code', 'client_id' => ajuste('discord_client_id'), 'scope' => 'identify',
         'state' => $_SESSION['oauth_state'], 'redirect_uri' => discord_redirect_uri(), 'prompt' => 'none',
@@ -32,6 +33,17 @@ if ($c !== 200 || empty($tok['access_token'])) { actividad('Error al entrar con 
 if ($c !== 200 || empty($yo['id'])) $fallo('No he podido leer tu cuenta de Discord. Prueba otra vez.');
 
 $did = (string)$yo['id']; $nombre = (string)$yo['username']; $visible = trim((string)($yo['global_name'] ?? '')) ?: $nombre;
+
+// Vincular la cuenta con la que ya se ha entrado
+$vinc = (int)($_SESSION['oauth_vincular'] ?? 0); unset($_SESSION['oauth_vincular']);
+if ($vinc && ($yoCta = usuario()) && (int)$yoCta['id'] === $vinc) {
+    $otra = fila('SELECT id, personaje FROM usuarios WHERE discord_id = ? AND id <> ?', [$did, $vinc]);
+    if ($otra) { flash("Esa cuenta de Discord (@$nombre) ya está vinculada a «{$otra['personaje']}». Pide a administración que la desvincule primero.", 'error'); redirigir('manual/expediente'); }
+    q('UPDATE usuarios SET discord_id = ? WHERE id = ?', [$did, $vinc]);
+    actividad('Cuenta vinculada a Discord', "{$yoCta['personaje']} ↔ @$nombre ($did)", 'sistema', $yoCta['personaje']);
+    flash("Cuenta vinculada a Discord: @$nombre. Ya puedes entrar con «Entrar con Discord».");
+    redirigir('manual/expediente');
+}
 
 $u = fila('SELECT * FROM usuarios WHERE discord_id = ?', [$did]);
 if (!$u) {

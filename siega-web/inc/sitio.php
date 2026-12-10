@@ -84,3 +84,15 @@ function calc_modificadores(): array {
         ['nombre' => 'Colaboración / conformidad', 'pct' => -25, 'aplica' => 'ambos'],
     ];
 }
+
+/** Código de mando vigente: el generado en Ajustes; si no hay, el de config. Vacío = acceso por código desactivado. */
+function codigo_mando(): string {
+    $c = (string)ajuste('codigo_mando', '');
+    if ($c === '') $c = (string)cfg('codigo_mando', '');
+    return $c === 'CAMBIA-ESTE-CODIGO' ? '' : $c;
+}
+function generar_codigo_mando(): string {
+    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; $c = '';
+    for ($i = 0; $i < 12; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)] . ($i % 4 === 3 && $i < 11 ? '-' : '');
+    return 'DOJ-' . $c;
+}

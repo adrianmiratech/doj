@@ -46,6 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($obj['id'] == $yo['id'] && $rol !== $obj['rol']) $rol = $obj['rol']; // nadie se quita su propio rol
                 $estado = in_array($P('estado'), ['activa', 'suspendida'], true) ? $P('estado') : $obj['estado'];
                 q('UPDATE usuarios SET rango = ?, placa = ?, rol = ?, estado = ? WHERE id = ?', [$rango, mb_substr($P('placa'), 0, 20) ?: null, $rol, $estado, $id]);
+                if ($admin && isset($_POST['discord_id']) && $P('discord_id') !== (string)$obj['discord_id']) {
+                    $nd = $P('discord_id');
+                    if ($nd !== '' && !preg_match('/^\d{15,25}$/', $nd)) throw new RuntimeException('El ID de Discord son 17-20 cifras (en Discord: clic derecho en el usuario › Copiar ID).');
+                    if ($nd !== '' && ($otra = fila('SELECT personaje FROM usuarios WHERE discord_id = ? AND id <> ?', [$nd, $id]))) throw new RuntimeException("Ese ID de Discord ya está vinculado a «{$otra['personaje']}».");
+                    q('UPDATE usuarios SET discord_id = ? WHERE id = ?', [$nd !== '' ? $nd : null, $id]);
+                    actividad($nd !== '' ? 'Cuenta vinculada a Discord' : 'Cuenta desvinculada de Discord', $obj['personaje'] . ($nd !== '' ? " ↔ $nd" : ''));
+                }
                 if ($admin && preg_match('/^\d{4}$/', $P('pin'))) q('UPDATE usuarios SET pin_hash = ?, pin_fallos = 0, pin_bloqueo = NULL WHERE id = ?', [password_hash($P('pin'), PASSWORD_DEFAULT), $id]);
                 $cambios = [];
                 foreach (['rango' => $rango, 'rol' => $rol, 'estado' => $estado] as $k => $v) if ($obj[$k] !== $v) $cambios[$k] = [$obj[$k], $v];
@@ -237,6 +244,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 guardar_ajuste('bot_token', $tk);
                 $_SESSION['bot_token_nuevo'] = $tk;
                 flash('Clave nueva generada. La anterior ya no funciona: copia esta en el bot.'); break;
+            case 'codigo_mando_nuevo':
+                if (!$admin) throw new RuntimeException('Solo administración.');
+                guardar_ajuste('codigo_mando', generar_codigo_mando());
+                $detalle = 'Código de mando regenerado';
+                flash('Código de mando nuevo generado. El anterior ya no sirve.'); break;
+            case 'codigo_mando_quitar':
+                if (!$admin) throw new RuntimeException('Solo administración.');
+                guardar_ajuste('codigo_mando', ''); $detalle = 'Código de mando desactivado (vuelve al de config, si hay)';
+                flash('Código de mando generado borrado.'); break;
             case 'calc_modificadores':
                 $lista = [];
                 foreach ((array)($_POST['mods'] ?? []) as $mo) {
@@ -454,7 +470,8 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
           <td class="num"><?= $m['ultimo_dia'] >= date('Y-m-d', strtotime('-1 day')) ? (int)$m['racha'] : 0 ?> d</td>
           <td style="white-space:nowrap"><?php if (!$bloq): ?>
             <form method="post" id="<?= $fid ?>" style="display:inline"><?= csrf_campo() ?><input type="hidden" name="accion" value="miembro"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
-              <?php if ($admin): ?><input class="inp" name="pin" placeholder="PIN nuevo" maxlength="4" style="width:90px" title="Solo si quieres resetear su PIN"><?php endif; ?>
+              <?php if ($admin): ?><input class="inp" name="discord_id" value="<?= e((string)$m['discord_id']) ?>" placeholder="ID de Discord" inputmode="numeric" style="width:150px" title="ID numérico de Discord (clic derecho en el usuario › Copiar ID). Vacío = sin vincular">
+              <input class="inp" name="pin" placeholder="PIN nuevo" maxlength="4" style="width:90px" title="Solo si quieres resetear su PIN"><?php endif; ?>
               <button class="btn btn-sm btn-acento">Guardar</button></form>
             <?php if ($admin && $m['id'] != $yo['id']) echo $borrar('borrar_miembro', $m['id']); ?>
           <?php endif; ?></td>
@@ -827,6 +844,18 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
       <h3 style="margin:16px 0 6px">Papelera</h3>
       <?= $campo('Vaciar automáticamente lo que lleve más de… (días, 0 = nunca)', 'papelera_dias', ajuste('papelera_dias', '0'), 'type="number" min="0" max="3650" style="max-width:120px"') ?>
       <?= $guardar ?></form>
+  </section>
+  <section class="panel" id="codigo-mando">
+    <h2 class="h-sm" style="margin-bottom:6px">Código de mando</h2>
+    <p class="muted" style="font-size:14px">Quien lo escribe en «Mi expediente» pasa a tener acceso de mando. Compártelo solo con mandos y genera uno nuevo si se filtra (el anterior deja de valer).</p>
+    <?php $cm = codigo_mando(); ?>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <?php if ($cm !== ''): ?><code style="font-size:18px;padding:6px 12px;border:var(--edge);border-radius:8px;letter-spacing:.05em" id="cm-val"><?= e($cm) ?></code>
+        <button class="btn btn-sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('cm-val').textContent);this.textContent='¡Copiado!'"><?= icono('copiar') ?> Copiar</button>
+      <?php else: ?><span class="muted">No hay código: el acceso de mando por código está desactivado.</span><?php endif; ?>
+      <?= $ini('codigo_mando_nuevo') ?><input type="hidden" name="ancla" value="codigo-mando"><button class="btn btn-sm btn-acento btn-titulo" onclick="return confirm('¿Generar un código nuevo? El actual dejará de funcionar.')"><?= $cm !== '' ? 'Generar uno nuevo' : 'Generar código' ?></button></form>
+      <?php if (ajuste('codigo_mando', '') !== ''): ?><?= $ini('codigo_mando_quitar') ?><input type="hidden" name="ancla" value="codigo-mando"><button class="btn btn-sm">Quitar</button></form><?php endif; ?>
+    </div>
   </section>
   <section class="panel" id="calculadora">
     <h2 class="h-sm" style="margin-bottom:6px">Calculadora de condenas</h2>

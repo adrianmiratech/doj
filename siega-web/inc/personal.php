@@ -30,7 +30,7 @@ const ACCIONES_MANDO = [
     'copia_crear' => 'Crear copia de seguridad', 'copia_restaurar' => 'Restaurar copia de seguridad', 'copia_subir' => 'Subir copia de seguridad', 'papelera_restaurar' => 'Restaurar de la papelera',
     'oposicion' => 'Actualizar oposición', 'oposicion_examen' => 'Asignar examen de oposición', 'oposicion_contratar' => 'Contratar opositor',
     'sancion' => 'Sancionar', 'sancion_revocar' => 'Revocar sanción',
-    'borrar_oposicion' => 'Borrar candidatura', 'ticket_tipos' => 'Configurar tickets', 'calc_modificadores' => 'Cambiar porcentajes de la calculadora',
+    'borrar_oposicion' => 'Borrar candidatura', 'ticket_tipos' => 'Configurar tickets', 'calc_modificadores' => 'Cambiar porcentajes de la calculadora', 'codigo_mando_nuevo' => 'Generar código de mando', 'codigo_mando_quitar' => 'Quitar código de mando',
 ];
 
 /** Departamentos y cargos tal y como los tiene el bot (se guardan al arrancar el bot). */

@@ -18,7 +18,7 @@ if ($yo && $_SERVER['REQUEST_METHOD'] === 'POST' && $yo['estado'] === 'activa') 
             break;
         case 'mando':
             if (bloqueado_login()) flash('Demasiados intentos. Espera 15 minutos.', 'error');
-            elseif (hash_equals((string)cfg('codigo_mando'), trim((string)($_POST['codigo'] ?? ''))) && cfg('codigo_mando') !== 'CAMBIA-ESTE-CODIGO') {
+            elseif (codigo_mando() !== '' && hash_equals(strtoupper(codigo_mando()), strtoupper(trim((string)($_POST['codigo'] ?? ''))))) {
                 if ($yo['rol'] === 'miembro') q('UPDATE usuarios SET rol = ? WHERE id = ?', ['mando', $uid]);
                 flash('Acceso de mando activado.');
             } else { fallo_login(); flash('Código de mando incorrecto.', 'error'); }
@@ -60,7 +60,9 @@ $pin = fn($name) => '<div class="pin">' . implode('', array_map(fn($i) => '<inpu
         <span class="chip activo"><?= e($u['rango']) ?></span>
         <span class="chip"><?= e(['miembro' => 'Miembro', 'mando' => 'Mando', 'admin' => 'Administración'][$u['rol']] ?? $u['rol']) ?></span>
         <?php if ($u['placa']): ?><span class="chip">Nº <?= e($u['placa']) ?></span><?php endif; ?>
-        <span class="chip" title="<?= $u['discord_id'] ? 'Cuenta vinculada a Discord' : 'Sin vincular: entra con «Entrar con Discord» para vincularla' ?>"><?= icono('discord') ?> @<?= e($u['discord']) ?><?= $u['discord_id'] ? ' · vinculada' : ' · sin vincular' ?></span>
+        <span class="chip" title="<?= $u['discord_id'] ? 'Cuenta vinculada a Discord (ID ' . e($u['discord_id']) . ')' : 'Sin vincular a Discord' ?>"><?= icono('discord') ?> @<?= e($u['discord']) ?><?= $u['discord_id'] ? ' · vinculada' : ' · sin vincular' ?></span>
+        <?php if (discord_oauth_listo()): ?><a class="btn btn-sm" href="<?= e(url('manual/discord?vincular=1')) ?>"><?= icono('discord') ?> <?= $u['discord_id'] ? 'Cambiar cuenta de Discord' : 'Vincular con Discord' ?></a>
+        <?php elseif (!$u['discord_id']): ?><span class="muted" style="font-size:12px"><?= es_admin($u) ? 'Para vincular: configura «Entrar con Discord» en <a href="' . e(url('manual/mando?t=ajustes')) . '">Ajustes</a> o pon tu ID en Panel de mando › Miembros.' : 'Pide a administración que vincule tu cuenta.' ?></span><?php endif; ?>
         <?php if ($activas): ?><span class="tag tag-bad"><?= count($activas) ?> sanción activa</span><?php endif; ?>
       </div>
     </div>
