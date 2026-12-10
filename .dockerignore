@@ -12,3 +12,5 @@ public/uploads
 src/generated/prisma
 *.tsbuildinfo
 doj-portal.zip
+siega-bot
+siega-web

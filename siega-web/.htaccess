@@ -1,0 +1,17 @@
+Options -Indexes
+RewriteEngine On
+
+# Bloquea el acceso directo a carpetas internas
+RewriteRule ^(inc|data)(/|$) - [F,L]
+<Files "config.php">
+  Require all denied
+</Files>
+
+# /manual → /manual/panel
+RewriteRule ^manual/?$ manual/panel.php [L]
+
+# URLs sin .php (manual/temario → manual/temario.php)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+?)/?$ $1.php [L]

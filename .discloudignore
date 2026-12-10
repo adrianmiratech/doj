@@ -11,3 +11,5 @@ public/uploads
 .agents
 src/generated/prisma
 *.tsbuildinfo
+siega-bot
+siega-web

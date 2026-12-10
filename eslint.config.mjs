@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Proyecto aparte (DOJ | Siega Community): bot Node y web PHP
+    "siega-bot/**",
+    "siega-web/**",
   ]),
 ]);
 
