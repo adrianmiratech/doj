@@ -598,7 +598,9 @@ details.editable > summary svg { width: 16px; height: 16px; flex: none; }
 
 /* Expediente */
 .exp-hero { position: relative; overflow: hidden; padding: 0; }
-.exp-hero-banda { height: 74px; background: repeating-linear-gradient(135deg, var(--accent) 0 18px, var(--accent-soft) 18px 36px); border-bottom: var(--edge); }
+.exp-hero-banda { height: 74px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent) 0%, transparent 60%),
+              linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent); }
 .exp-hero-cuerpo { display: flex; gap: 18px; align-items: flex-end; padding: 0 22px 18px; margin-top: -38px; flex-wrap: wrap; }
 .exp-hero .avatar-xl { width: 86px; height: 86px; font-size: 34px; border-radius: 16px; box-shadow: var(--shadow); background: var(--accent); }
 .exp-hero-nombre { flex: 1; min-width: 200px; }

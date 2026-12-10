@@ -12,7 +12,7 @@ function head_html(string $titulo): void { ?>
 <link rel="icon" href="<?= e(url('assets/img/logo.svg')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>?v=3">
+<link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>?v=4">
 <script>window.DOJ = { base: <?= json_encode(base()) ?>, csrf: <?= json_encode(csrf()) ?> };</script>
 <script>
 /* Tema claro/oscuro: elección guardada o, si no hay, el tema del sistema. Va en <head> para que no parpadee. */
