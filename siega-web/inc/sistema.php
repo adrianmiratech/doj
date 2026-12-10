@@ -75,15 +75,20 @@ function tablas_bd(): array {
 /** Copia completa de la base de datos en data/copias (JSON comprimido). Devuelve el nombre del archivo. */
 function copia_crear(string $motivo = 'manual'): string {
     $dump = ['version' => ESQUEMA_VERSION, 'fecha' => ahora(), 'motivo' => $motivo, 'tablas' => []];
-    foreach (tablas_bd() as $t) $dump['tablas'][$t] = filas("SELECT * FROM $t");
+    foreach (tablas_bd() as $t) if (!in_array($t, ['sesiones', 'copias_bd'], true)) $dump['tablas'][$t] = filas("SELECT * FROM $t");
     $nombre = 'copia_' . date('Y-m-d_His') . '_' . preg_replace('/[^a-z]/', '', $motivo) . '.json.gz';
-    file_put_contents(copias_dir() . '/' . $nombre, gzencode(json_encode($dump, JSON_UNESCAPED_UNICODE), 6));
+    $gz = gzencode(json_encode($dump, JSON_UNESCAPED_UNICODE), 6);
+    if (es_serverless()) q('INSERT INTO copias_bd (nombre, fecha, tam, datos) VALUES (?,?,?,?)', [$nombre, time(), strlen($gz), base64_encode($gz)]);
+    else file_put_contents(copias_dir() . '/' . $nombre, $gz);
     guardar_ajuste('ultima_copia', ahora());
     $todas = copias_lista();
-    foreach (array_slice($todas, COPIAS_MAX) as $vieja) @unlink(copias_dir() . '/' . $vieja['nombre']);
+    foreach (array_slice($todas, COPIAS_MAX) as $vieja)
+        es_serverless() ? q('DELETE FROM copias_bd WHERE nombre = ?', [$vieja['nombre']]) : @unlink(copias_dir() . '/' . $vieja['nombre']);
     return $nombre;
 }
 function copias_lista(): array {
+    if (es_serverless()) return array_map(fn($r) => ['nombre' => $r['nombre'], 'tam' => (int)$r['tam'], 'fecha' => (int)$r['fecha']],
+        filas('SELECT nombre, tam, fecha FROM copias_bd ORDER BY fecha DESC, nombre DESC'));
     $out = [];
     foreach (glob(copias_dir() . '/copia_*.json.gz') ?: [] as $f) $out[] = ['nombre' => basename($f), 'tam' => filesize($f), 'fecha' => filemtime($f)];
     usort($out, fn($a, $b) => $b['fecha'] <=> $a['fecha']);
@@ -94,11 +99,18 @@ function copia_ruta(string $nombre): ?string {
     $f = copias_dir() . '/' . $nombre;
     return is_file($f) ? $f : null;
 }
+/** Contenido (gzip) de una copia, esté en disco o en la base de datos. */
+function copia_datos(string $nombre): ?string {
+    if (!preg_match('/^copia_[\w-]+\.json\.gz$/', $nombre)) return null;
+    if (es_serverless()) { $b = valor('SELECT datos FROM copias_bd WHERE nombre = ?', [$nombre]); return $b ? (base64_decode((string)$b) ?: null) : null; }
+    $f = copia_ruta($nombre);
+    return $f ? (string)file_get_contents($f) : null;
+}
 /** Restaura una copia. Antes hace otra copia del estado actual por si acaso. */
 function copia_restaurar(string $nombre): ?string {
-    $f = copia_ruta($nombre);
-    if (!$f) return 'No encuentro esa copia.';
-    $dump = json_decode((string)gzdecode((string)file_get_contents($f)), true);
+    $gz = copia_datos($nombre);
+    if ($gz === null) return 'No encuentro esa copia.';
+    $dump = json_decode((string)gzdecode($gz), true);
     if (!is_array($dump['tablas'] ?? null)) return 'La copia está dañada.';
     copia_crear('antesderestaurar');
     $pdo = db();
@@ -106,7 +118,7 @@ function copia_restaurar(string $nombre): ?string {
     $pdo->beginTransaction();
     try {
         foreach ($dump['tablas'] as $t => $rows) {
-            if (!in_array($t, $existentes, true) || $t === 'ajustes') continue;   // ajustes: se conserva la configuración actual
+            if (!in_array($t, $existentes, true) || in_array($t, ['ajustes', 'sesiones', 'copias_bd'], true)) continue;   // ajustes: se conserva la configuración actual
             q("DELETE FROM $t");
             foreach ($rows as $r) {
                 $cols = array_keys($r);
@@ -144,8 +156,7 @@ function discord_encolar(string $tipo, array $datos): void {
 function url_publica(): string {
     $u = rtrim((string)ajuste('url_publica', ''), '/');
     if ($u !== '') return $u;
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . base();
+    return (es_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . base();
 }
 
 /* ---------------- Entrar con Discord (OAuth2) ---------------- */

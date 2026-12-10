@@ -3,6 +3,15 @@
 
 function cfg(string $k, $def = null) { return $GLOBALS['CFG'][$k] ?? $def; }
 
+/** Conexión cifrada (SSL) si la pide config/variable DOJ_DB_SSL: necesaria en MySQL en la nube (TiDB, Aiven…). */
+function mysql_opciones(): array {
+    $m = cfg('mysql');
+    if (empty($m['ssl'])) return [];
+    $ca = $m['ssl_ca'] ?? '';
+    if ($ca === '' || !is_file($ca)) foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $c) if (is_file($c)) { $ca = $c; break; }
+    return $ca ? [PDO::MYSQL_ATTR_SSL_CA => $ca, PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true] : [PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false];
+}
+
 function db(): PDO {
     static $pdo = null;
     if ($pdo) return $pdo;
@@ -14,14 +23,14 @@ function db(): PDO {
     } else {
         $m = cfg('mysql');
         try {
-            $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
+            $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass'], mysql_opciones());
         } catch (PDOException $ex) {
             if ((int)($ex->errorInfo[1] ?? 0) !== 1049 && !str_contains($ex->getMessage(), '1049')) error_bd($ex);
             // La base de datos no existe todavía: se crea sola.
             try {
-                $raiz = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";charset={$m['charset']}", $m['user'], $m['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                $raiz = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";charset={$m['charset']}", $m['user'], $m['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION] + mysql_opciones());
                 $raiz->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '', $m['name']) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-                $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass']);
+                $pdo = new PDO("mysql:host={$m['host']};port=" . (int)($m['port'] ?? 3306) . ";dbname={$m['name']};charset={$m['charset']}", $m['user'], $m['pass'], mysql_opciones());
             } catch (PDOException $ex2) { error_bd($ex2); }
         }
     }
@@ -32,7 +41,7 @@ function db(): PDO {
 }
 
 /** Sube este número cuando cambie el esquema: las tablas nuevas se crean solas sin reinstalar. */
-const ESQUEMA_VERSION = 9;   // v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios
+const ESQUEMA_VERSION = 10;   // v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel)
 
 /** Crea o actualiza las tablas automáticamente (y carga el contenido de ejemplo la primera vez). */
 function actualizar_bd(PDO $pdo): void {
@@ -195,6 +204,10 @@ function esquema_sql(): array {
   id $PK, discord_id $STR NOT NULL, usuario $STR NOT NULL, tipo $STR NOT NULL, asunto $STR NOT NULL, descripcion $TXT,
   canal_id $STR NULL, estado $STR NOT NULL DEFAULT 'abierto', reclamado_por $STR NULL, abierto $STR NOT NULL,
   cerrado $STR NULL, cerrado_por $STR NULL, motivo_cierre $TXT, mensajes INT NOT NULL DEFAULT 0, transcripcion $TXT)$END",
+"CREATE TABLE IF NOT EXISTS sesiones (
+  id VARCHAR(128) NOT NULL PRIMARY KEY, datos $TXT, actualizado INT NOT NULL)$END",
+"CREATE TABLE IF NOT EXISTS copias_bd (
+  nombre $STR NOT NULL PRIMARY KEY, fecha INT NOT NULL, tam INT NOT NULL, datos $TXT)$END",
 "CREATE TABLE IF NOT EXISTS anuncios (
   id $PK, discord_msg_id $STR NULL UNIQUE, autor $STR NOT NULL, autor_avatar $STR NULL, titulo $STR NULL, contenido $TXT,
   adjuntos $TXT, fecha $STR NOT NULL, editado $STR NULL)$END",

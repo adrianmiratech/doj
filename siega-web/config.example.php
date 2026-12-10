@@ -20,6 +20,9 @@ return [
         'pass'    => $e('DOJ_DB_PASS', ''),
         'port'    => (int)$e('DOJ_DB_PORT', 3306),
         'charset' => 'utf8mb4',
+        // MySQL en la nube (TiDB Cloud, Aiven…) suele exigir conexión cifrada: DOJ_DB_SSL=1
+        'ssl'     => $e('DOJ_DB_SSL', '') === '1',
+        'ssl_ca'  => $e('DOJ_DB_SSL_CA', ''),
     ],
     'sqlite_path' => $e('DOJ_SQLITE', __DIR__ . '/data/doj.sqlite'),
 
