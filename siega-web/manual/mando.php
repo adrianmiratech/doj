@@ -263,10 +263,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Ajustes guardados.'); break;
             // Copias de seguridad
             case 'copia_crear': $detalle = copia_crear('manual'); flash("Copia creada: $detalle"); break;
+            case 'copia_subir': $detalle = copia_subir($_FILES['archivo'] ?? []); flash("Copia subida: $detalle. Ya puedes restaurarla desde la lista."); break;
             case 'copia_restaurar':
                 $detalle = $P('copia');
                 if ($P('confirmar') !== 'RESTAURAR') throw new RuntimeException('Escribe RESTAURAR para confirmar.');
-                if ($e = copia_restaurar($detalle)) throw new RuntimeException($e);
+                if ($e = copia_restaurar($detalle, $P('con_ajustes') === '1')) throw new RuntimeException($e);
                 flash('Copia restaurada. Antes se ha guardado otra copia del estado anterior por si quieres volver.'); break;
             // Papelera
             case 'papelera_restaurar':
@@ -844,7 +845,12 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
   <section class="panel" id="copias">
     <h2 class="h-sm" style="margin-bottom:6px">Copias de seguridad</h2>
     <p class="muted" style="font-size:14px">Se hace una copia automática al día (la primera visita del día) y se guardan las <?= COPIAS_MAX ?> últimas. Restaurar devuelve todo el contenido al momento de la copia, pero <b>conserva los Ajustes actuales</b>; antes de restaurar se hace otra copia por si quieres volver atrás.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <?= $ini('copia_crear') ?><input type="hidden" name="ancla" value="copias"><button class="btn btn-sm btn-acento btn-titulo">Hacer copia ahora</button></form>
+    <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center"><?= csrf_campo() ?><input type="hidden" name="accion" value="copia_subir"><input type="hidden" name="ancla" value="copias">
+      <input type="file" name="archivo" accept=".gz,application/gzip" required style="max-width:240px"><button class="btn btn-sm">Subir copia</button></form>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:6px">«Subir copia» sirve para traer los datos de otra instalación (por ejemplo, de la web en XAMPP a la de Vercel).</p>
     <?php $copias = copias_lista(); if (!$copias): ?><p class="muted" style="margin-top:10px">Aún no hay copias.</p><?php else: ?>
     <div style="overflow-x:auto;margin-top:10px"><table class="tabla"><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Tamaño</th><th></th></tr></thead><tbody>
     <?php foreach ($copias as $c): $tipoC = str_contains($c['nombre'], '_auto') ? 'Automática' : (str_contains($c['nombre'], 'antesderestaurar') ? 'Antes de restaurar' : 'Manual'); ?>
@@ -852,6 +858,7 @@ $ayudaFormato = 'Formato: línea en blanco = párrafo nuevo · «- » al inicio 
         <td style="white-space:nowrap"><a class="btn btn-sm" href="<?= e(url('manual/copia?f=' . rawurlencode($c['nombre']))) ?>">Descargar</a>
           <form method="post" style="display:inline" onsubmit="const v=prompt('Se sustituirá TODO el contenido de la web por el de esta copia. Escribe RESTAURAR para confirmar.');if(v!=='RESTAURAR')return false;this.confirmar.value=v;return true;"><?= csrf_campo() ?>
             <input type="hidden" name="accion" value="copia_restaurar"><input type="hidden" name="copia" value="<?= e($c['nombre']) ?>"><input type="hidden" name="confirmar" value=""><input type="hidden" name="ancla" value="copias">
+            <label class="muted" style="font-size:12px" title="Rangos, tickets, calculadora, clave del bot, avisos…"><input type="checkbox" name="con_ajustes" value="1"> con ajustes</label>
             <button class="btn btn-sm" style="color:var(--bad)">Restaurar</button></form></td></tr>
     <?php endforeach; ?></tbody></table></div><?php endif; ?>
   </section>

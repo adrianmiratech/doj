@@ -41,7 +41,7 @@ function db(): PDO {
 }
 
 /** Sube este número cuando cambie el esquema: las tablas nuevas se crean solas sin reinstalar. */
-const ESQUEMA_VERSION = 10;   // v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel)
+const ESQUEMA_VERSION = 11;   // v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel) · v11: repara instalaciones sin cuentas
 
 /** Crea o actualiza las tablas automáticamente (y carga el contenido de ejemplo la primera vez). */
 function actualizar_bd(PDO $pdo): void {
@@ -92,7 +92,8 @@ function actualizar_bd(PDO $pdo): void {
         ] as $sql) { try { $pdo->exec($sql); } catch (PDOException) { /* ya existe */ } }
     }
     $pdo->prepare('REPLACE INTO ajustes (clave, valor) VALUES (?, ?)')->execute(['esquema', (string)ESQUEMA_VERSION]);
-    if ($v === 0) instalar_contenido($pdo);
+    // Primera instalación, o una que se quedó a medias sin ninguna cuenta (pasó en Vercel con el esquema 10)
+    if ($v === 0 || !(int)$pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn()) instalar_contenido($pdo);
 }
 
 /** Contenido de ejemplo y cuenta admin, solo si la base de datos está vacía. */
@@ -113,7 +114,7 @@ function instalar_contenido(PDO $pdo): void {
     if ($vacio('plantillas')) { $o = 0; foreach ($s['plantillas'] as $p) $ins('INSERT INTO plantillas (grupo, titulo, descripcion, cuerpo, orden) VALUES (?,?,?,?,?)', [...$p, ++$o]); }
     if (!(int)$pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'admin'")->fetchColumn()) {
         $ins('INSERT INTO usuarios (discord, personaje, pin_hash, rango, estado, rol, alta, placa) VALUES (?,?,?,?,?,?,?,?)',
-            [cfg('admin_discord'), 'Administración', password_hash((string)cfg('admin_pin'), PASSWORD_DEFAULT), end($GLOBALS['RANGOS']), 'activa', 'admin', date('Y-m-d H:i:s'), '0001']);
+            [cfg('admin_discord'), 'Administración', password_hash((string)cfg('admin_pin'), PASSWORD_DEFAULT), (($r = $GLOBALS['RANGOS'] ?? null) ? end($r) : 'Administración'), 'activa', 'admin', date('Y-m-d H:i:s'), '0001']);
     }
 }
 

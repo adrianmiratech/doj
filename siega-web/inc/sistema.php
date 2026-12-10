@@ -77,13 +77,27 @@ function copia_crear(string $motivo = 'manual'): string {
     $dump = ['version' => ESQUEMA_VERSION, 'fecha' => ahora(), 'motivo' => $motivo, 'tablas' => []];
     foreach (tablas_bd() as $t) if (!in_array($t, ['sesiones', 'copias_bd'], true)) $dump['tablas'][$t] = filas("SELECT * FROM $t");
     $nombre = 'copia_' . date('Y-m-d_His') . '_' . preg_replace('/[^a-z]/', '', $motivo) . '.json.gz';
-    $gz = gzencode(json_encode($dump, JSON_UNESCAPED_UNICODE), 6);
-    if (es_serverless()) q('INSERT INTO copias_bd (nombre, fecha, tam, datos) VALUES (?,?,?,?)', [$nombre, time(), strlen($gz), base64_encode($gz)]);
-    else file_put_contents(copias_dir() . '/' . $nombre, $gz);
+    copia_guardar($nombre, gzencode(json_encode($dump, JSON_UNESCAPED_UNICODE), 6));
     guardar_ajuste('ultima_copia', ahora());
     $todas = copias_lista();
     foreach (array_slice($todas, COPIAS_MAX) as $vieja)
         es_serverless() ? q('DELETE FROM copias_bd WHERE nombre = ?', [$vieja['nombre']]) : @unlink(copias_dir() . '/' . $vieja['nombre']);
+    return $nombre;
+}
+/** Guarda el archivo de una copia (disco o base de datos) y borra las más viejas. */
+function copia_guardar(string $nombre, string $gz): void {
+    if (es_serverless()) q('INSERT INTO copias_bd (nombre, fecha, tam, datos) VALUES (?,?,?,?)', [$nombre, time(), strlen($gz), base64_encode($gz)]);
+    else file_put_contents(copias_dir() . '/' . $nombre, $gz);
+}
+/** Sube una copia descargada de otra instalación (p. ej. de XAMPP a Vercel). Devuelve el nombre o lanza un error. */
+function copia_subir(array $f): string {
+    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'] ?? '')) throw new RuntimeException('No ha llegado el archivo. Prueba otra vez.');
+    if ($f['size'] > 4 * 1024 * 1024) throw new RuntimeException('El archivo pasa de 4 MB.');
+    $gz = (string)file_get_contents($f['tmp_name']);
+    $dump = json_decode((string)@gzdecode($gz), true);
+    if (!is_array($dump['tablas'] ?? null) || !isset($dump['tablas']['usuarios'])) throw new RuntimeException('No es una copia de seguridad de esta web (descárgala desde Ajustes › Copias de seguridad).');
+    $nombre = 'copia_' . date('Y-m-d_His') . '_subida.json.gz';
+    copia_guardar($nombre, $gz);
     return $nombre;
 }
 function copias_lista(): array {
@@ -107,7 +121,7 @@ function copia_datos(string $nombre): ?string {
     return $f ? (string)file_get_contents($f) : null;
 }
 /** Restaura una copia. Antes hace otra copia del estado actual por si acaso. */
-function copia_restaurar(string $nombre): ?string {
+function copia_restaurar(string $nombre, bool $conAjustes = false): ?string {
     $gz = copia_datos($nombre);
     if ($gz === null) return 'No encuentro esa copia.';
     $dump = json_decode((string)gzdecode($gz), true);
@@ -118,7 +132,11 @@ function copia_restaurar(string $nombre): ?string {
     $pdo->beginTransaction();
     try {
         foreach ($dump['tablas'] as $t => $rows) {
-            if (!in_array($t, $existentes, true) || in_array($t, ['ajustes', 'sesiones', 'copias_bd'], true)) continue;   // ajustes: se conserva la configuración actual
+            if (!in_array($t, $existentes, true) || in_array($t, ['sesiones', 'copias_bd'], true)) continue;
+            if ($t === 'ajustes') {   // por defecto se conserva la configuración actual
+                if ($conAjustes) foreach ($rows as $r) if (!in_array($r['clave'], ['esquema', 'url_publica', 'ultima_copia'], true)) guardar_ajuste((string)$r['clave'], (string)$r['valor']);
+                continue;
+            }
             q("DELETE FROM $t");
             foreach ($rows as $r) {
                 $cols = array_keys($r);

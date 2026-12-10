@@ -27,7 +27,7 @@ const ACCIONES_MANDO = [
     'importar_temario' => 'Importar temario', 'articulo' => 'Guardar artículo del CP', 'borrar_articulo' => 'Borrar artículo del CP', 'importar_cp' => 'Importar Código Penal',
     'checklist' => 'Guardar checklist', 'borrar_checklist' => 'Borrar checklist', 'plantilla' => 'Guardar plantilla', 'borrar_plantilla' => 'Borrar plantilla',
     'nota' => 'Guardar nota', 'borrar_nota' => 'Borrar nota', 'rangos' => 'Cambiar rangos', 'nuevo_bot_token' => 'Nueva clave del bot', 'ajustes_web' => 'Cambiar ajustes',
-    'copia_crear' => 'Crear copia de seguridad', 'copia_restaurar' => 'Restaurar copia de seguridad', 'papelera_restaurar' => 'Restaurar de la papelera',
+    'copia_crear' => 'Crear copia de seguridad', 'copia_restaurar' => 'Restaurar copia de seguridad', 'copia_subir' => 'Subir copia de seguridad', 'papelera_restaurar' => 'Restaurar de la papelera',
     'oposicion' => 'Actualizar oposición', 'oposicion_examen' => 'Asignar examen de oposición', 'oposicion_contratar' => 'Contratar opositor',
     'sancion' => 'Sancionar', 'sancion_revocar' => 'Revocar sanción',
     'borrar_oposicion' => 'Borrar candidatura', 'ticket_tipos' => 'Configurar tickets', 'calc_modificadores' => 'Cambiar porcentajes de la calculadora',

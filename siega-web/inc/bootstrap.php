@@ -29,19 +29,6 @@ final class SesionesBD implements SessionHandlerInterface {
     public function gc(int $max): int|false { return q('DELETE FROM sesiones WHERE actualizado < ?', [time() - $max])->rowCount(); }
 }
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name('doj_sesion');
-    session_set_cookie_params([
-        'lifetime' => 60 * 60 * 24 * 30,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Lax',
-        'secure'   => es_https(),
-    ]);
-    if (es_serverless()) { ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30)); session_set_save_handler(new SesionesBD(), true); }
-    session_start();
-}
-
 require __DIR__ . '/sitio.php';
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
@@ -55,3 +42,18 @@ require __DIR__ . '/preguntas.php';
 require __DIR__ . '/importar.php';
 require __DIR__ . '/examenes.php';
 require __DIR__ . '/layout.php';
+
+// La sesión se abre al final: en Vercel se guarda en la base de datos y la primera conexión puede instalarla, así que todo lo demás (rangos, etc.) ya tiene que estar cargado.
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name('doj_sesion');
+    session_set_cookie_params([
+        'lifetime' => 60 * 60 * 24 * 30,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => es_https(),
+    ]);
+    if (es_serverless()) { ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30)); session_set_save_handler(new SesionesBD(), true); }
+    session_start();
+}
+
