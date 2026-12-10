@@ -41,7 +41,7 @@ function db(): PDO {
 }
 
 /** Sube este número cuando cambie el esquema: las tablas nuevas se crean solas sin reinstalar. */
-const ESQUEMA_VERSION = 11;   // v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel) · v11: repara instalaciones sin cuentas
+const ESQUEMA_VERSION = 12;   // v12: envíos del bot sin duplicar (bot_envios) · v5: examen_preguntas · v6: términos al temario · v7: actividad, papelera, cola Discord, sanciones, oposiciones · v8: tickets · v9: anuncios · v10: sesiones y copias en BD (Vercel) · v11: repara instalaciones sin cuentas
 
 /** Crea o actualiza las tablas automáticamente (y carga el contenido de ejemplo la primera vez). */
 function actualizar_bd(PDO $pdo): void {
@@ -211,6 +211,8 @@ function esquema_sql(): array {
   id $PK, discord_id $STR NOT NULL, usuario $STR NOT NULL, tipo $STR NOT NULL, asunto $STR NOT NULL, descripcion $TXT,
   canal_id $STR NULL, estado $STR NOT NULL DEFAULT 'abierto', reclamado_por $STR NULL, abierto $STR NOT NULL,
   cerrado $STR NULL, cerrado_por $STR NULL, motivo_cierre $TXT, mensajes INT NOT NULL DEFAULT 0, transcripcion $TXT)$END",
+"CREATE TABLE IF NOT EXISTS bot_envios (
+  idem VARCHAR(64) NOT NULL PRIMARY KEY, accion $STR NOT NULL, respuesta $TXT, fecha INT NOT NULL)$END",
 "CREATE TABLE IF NOT EXISTS sesiones (
   id VARCHAR(128) NOT NULL PRIMARY KEY, datos $TXT, actualizado INT NOT NULL)$END",
 "CREATE TABLE IF NOT EXISTS copias_bd (

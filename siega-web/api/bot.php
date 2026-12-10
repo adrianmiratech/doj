@@ -33,6 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['ok' => false, 'error' => '
 $in = entrada_json();
 $txt = fn($k, $max = 60) => mb_substr(trim((string)($in[$k] ?? '')), 0, $max);
 
+// Envíos del bot sin duplicar: si la web no respondía, el bot los guarda y los reenvía después con el mismo _idem.
+// Si ya se había recibido (p. ej. llegó pero la respuesta se perdió), se devuelve la misma respuesta sin repetir nada.
+$idem = preg_match('/^[\w-]{8,64}$/', (string)($in['_idem'] ?? '')) ? $in['_idem'] : null;
+if ($idem) {
+    $ya = fila('SELECT respuesta FROM bot_envios WHERE idem = ?', [$idem]);
+    if ($ya) { $r = json_decode((string)$ya['respuesta'], true) ?: ['ok' => true]; $r['repetido'] = true; json_out($r); }
+    ob_start();
+    register_shutdown_function(function () use ($idem, $in) {
+        $salida = (string)ob_get_contents();
+        $r = json_decode($salida, true);
+        if (!is_array($r) || empty($r['ok'])) return;     // los errores no se guardan: el bot puede reintentar
+        unset($r['pin']);                                 // el PIN de una cuenta nueva no se guarda en claro
+        try {
+            q('INSERT INTO bot_envios (idem, accion, respuesta, fecha) VALUES (?,?,?,?)', [$idem, mb_substr((string)($in['accion'] ?? ''), 0, 60), json_encode($r, JSON_UNESCAPED_UNICODE), time()]);
+        } catch (Throwable) { }
+    });
+}
+
 switch ($in['accion'] ?? '') {
     case 'contratar':
         $did     = $txt('discord_id', 32);
